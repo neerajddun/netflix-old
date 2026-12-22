@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: netflix-monitor
+  namespace: myapp
+  labels:
+    release: monitoring
+spec:
+  jobLabel: job
+  selector:
+    matchLabels:
+      app: netflix# must match your Service's labels
+  namespaceSelector:
+    matchNames:
+      - myapp
+  endpoints:
+    - port: web # must match the named port in your Service
+      path: /actuator/prometheus
+      interval: 30s

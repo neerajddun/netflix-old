@@ -1,0 +1,42 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: netflix-alerts
+  namespace: myapp
+  labels:
+    release: monitoring
+    app: netflix
+spec:
+  groups:
+    - name: netflix.rules
+      rules:
+        - alert: MyAppPodRestartingFrequently
+          expr: |
+            sum by (pod, namespace) (
+              increase(kube_pod_container_status_restarts_total{namespace="myapp", pod=~"netflix-.*"}[15m])
+            ) > 3
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "netflix pod restarting frequently ({{ $labels.pod }})"
+            description: "{{ $labels.pod }} has restarted more than 3 times in the last 15 minutes."
+
+        - alert: MyAppReplicasMismatch
+          expr: |
+            kube_deployment_status_replicas_available{deployment="netflix", namespace="myapp"}
+              <
+              on(deployment, namespace)
+              kube_deployment_spec_replicas{deployment="netflix", namespace="myapp"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "netflix has fewer available replicas than desired"
+            description: "Deployment netflix has {{ $value }} available replicas, below the desired count."
+
+        - alert: MyAppPipelineTest
+          expr: vector(1)
+          labels:
+            severity: info
+            namespace: myapp
